@@ -47,6 +47,9 @@ import {
 	render as renderODD
 } from './oddism/render.js';
 import {
+	render as renderAstra
+} from './astra/render.js';
+import {
 	createKeyboard as createCotKeyboard
 } from './doctorsCot/setup.js';
 import {
@@ -80,7 +83,7 @@ const img = document.getElementById('output-img');
 // Init language selector & constants
 customElements.define('my-select', MySelect);
 const langs = langSelect.querySelectorAll('input');
-const [SHERMAN, COT, TARDIS, FLUX, DIFLUX, CW, GC, CB, CC, TKG, DOT, ABB, DF, EVA, BPJM, ODD] = [...langs].map(input => input.value);
+const [SHERMAN, COT, TARDIS, FLUX, DIFLUX, CW, GC, CB, CC, TKG, DOT, ABB, DF, EVA, BPJM, ODD, ASTRA] = [...langs].map(input => input.value);
 
 // Event Callbacks
 export function translate(event) {
@@ -107,7 +110,8 @@ export function translate(event) {
 		[DF]: renderDF,
 		[EVA]: renderEva,
 		[BPJM]: renderBPJM,
-		[ODD]: renderODD
+		[ODD]: renderODD,
+		[ASTRA]: renderAstra
 	};
 	svg = langsDict[langSelect.value](input, renderOptions, unsupportedCharacters, SVGRenderingContext);
 
@@ -146,7 +150,8 @@ export function activateControls(lang) {
 		[DF]: {	rndrOpt: ["circular"] },
 		[EVA]: { rndrOpt: ["circular"], active: ["keyoptions", "eva-keys"] },
 		[BPJM]: {},
-		[ODD]: { active: ["keyoptions", "oddism-keys"] }
+		[ODD]: { active: ["keyoptions", "oddism-keys"] },
+		[ASTRA]: { rndrOpt: ["circular", "stacking"] }
 	};
 
 	if (lang in langsDict) {
