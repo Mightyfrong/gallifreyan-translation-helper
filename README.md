@@ -23,6 +23,7 @@ The creators of the Gallifreyan Translation Helper do not guarantee for correct 
 * [Eva's Gallifreyan](#Evas)
 * [bpjmarriott's Old High Gallifreyan](#bpjmarriotts)
 * [ODDISM's Old High Gallifreyan](#ODDISMs)
+* [Astra](#Astra)
 
 ## Abstract
 
@@ -377,9 +378,46 @@ source: [Old High Gallifreyan by ODDISM][ODD]
 
 [^ back to top](#Supported-Scribes)
 
+# Astra
+source: [An Unprofessional Guide to Astra by u/Bush_king](https://docs.google.com/document/d/17-bFc3pW0SHWZjByol3P8eMm85HDoArATXXEjNGHmhw/edit?usp=sharing)
+
+![creator approved](https://img.shields.io/badge/creator-approved-brightgreen)
+
+### Details
+- Astra is inspired by Sherman's Gallifreyan and orbit system diagrams. Letters sit on a word ring and are read counter clockwise from the bottom. Words are stacked from the inside out to form a sentence. In linear mode, words are straight lines read from left to right.
+- Multiple sentences orbit a common centre. Paragraphs of more than six sentences fill several other orbits.
+- `.`, `!`, `?` and `|` start a new sentence. `|` is a translator only shortcut and is not drawn.
+- Q and Qu are converted to K and Kw. `ch`, `sh`, `th` and `ng` are single glyphs, and C is a letter of its own (unlike some scripts).
+- Decimal numbers are converted to dozenal.
+- Shared (modifier) lines, semi-rings and multi-occupation from the guide are not supported. They are left to the artist.
+
+### Language controls
+- circular display
+- stacking
+- double stacking
+- reverse stacking
+- pack words into rings, with a maximum of 3 to 20 letters per ring
+- continuous words (splits words longer than 7 letters, or longer than the ring maximum when packing)
+- word grid
+- stack words by sentence (with word grid)
+- show Latin letters
+
+### Supported characters
+- `[a-zA-Z0-9↊↋.,?!:;"'()-|]`
+- uppercase letters are drawn as capitals.
+
+### What To Expect
+<img src="assets/Gallifreyan_astra_linear.svg" alt="astra gallifreyan linear displayed" width="512" />
+-
+<img src="assets/Gallifreyan_astra_circular.svg" alt="astra gallifreyan circular displayed" width="512" />
+-
+<img src="assets/Gallifreyan_astra_circular_stacked.svg" alt="astra gallifreyan circular displayed" width="512" />
+
+[^ back to top](#Supported-Scribes)
+
 # Copyright & Licence Notice
 
-Copyright 2020-2025 [Mightyfrong][MF], [erroronline1][EOL1], [ModisR][MR]
+Copyright 2020-2027 [Mightyfrong][MF], [erroronline1][EOL1], [ModisR][MR]
  
 This file is part of the Gallifreyan Translation Helper,
 henceforth referred to as "the GTH".
