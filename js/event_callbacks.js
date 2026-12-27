@@ -1,75 +1,78 @@
 import {
+	render as renderABB
+} from './artbyboredom/render.js';
+import {
+	render as renderAstra
+} from './astra/render.js';
+import {
+	render as renderBPJM
+} from './bpjmarriott/render.js';
+import {
+	render as renderCB
+} from './cbettenbender/render.js';
+import {
+	render as renderCC
+} from './cc/render.js';
+import {
+	render as renderClockwork
+} from './clockwork/render.js';
+import {
+	createKeyboard as createClockworkKeyboard
+} from './clockwork/setup.js';
+import {
+	render as renderCyrillicShermans
+} from './cyrillic-shermans/render.js';
+import {
+	render as renderDF
+} from './darkifaerie/render.js';
+import {
+	render as renderDiflux
+} from './diflux/render.js';
+import {
+	render as renderDoctorsCot
+} from './doctorsCot/render.js';
+import {
+	createKeyboard as createCotKeyboard
+} from './doctorsCot/setup.js';
+import {
+	render as renderDotscript
+} from './dotscript/render.js';
+import {
+	render as renderEva
+} from './eva/render.js';
+import {
+	createKeyboard as createEvaKeyboard
+} from './eva/setup.js';
+import {
+	render as renderFlux
+} from './flux/render.js';
+import {
+	render as renderGC
+} from './gc/render.js';
+import {
+	render as renderODD
+} from './oddism/render.js';
+import {
+	createKeyboard as createoddKeyboard
+} from './oddism/setup.js';
+import {
 	render as renderShermans
 } from './shermans/render.js';
 import {
 	render as renderTARDISConsole
 } from './tardisconsole2/render.js';
 import {
-	render as renderDoctorsCot
-} from './doctorsCot/render.js';
-import {
-	render as renderFlux
-} from './flux/render.js';
-import {
-	render as renderDiflux
-} from './diflux/render.js';
-import {
-	render as renderClockwork
-} from './clockwork/render.js';
-import {
-	render as renderGC
-} from './gc/render.js';
-import {
-	render as renderCC
-} from './cc/render.js';
-import {
 	render as renderTKG
 } from './tkg/render.js';
-import {
-	render as renderDotscript
-} from './dotscript/render.js';
-import {
-	render as renderABB
-} from './artbyboredom/render.js';
-import {
-	render as renderCB
-} from './cbettenbender/render.js';
-import {
-	render as renderDF
-} from './darkifaerie/render.js';
-import {
-	render as renderEva
-} from './eva/render.js';
-import {
-	render as renderBPJM
-} from './bpjmarriott/render.js';
-import {
-	render as renderODD
-} from './oddism/render.js';
-import {
-	render as renderAstra
-} from './astra/render.js';
-import {
-	createKeyboard as createCotKeyboard
-} from './doctorsCot/setup.js';
-import {
-	createKeyboard as createoddKeyboard
-} from './oddism/setup.js';
-import {
-	createKeyboard as createClockworkKeyboard
-} from './clockwork/setup.js';
-import {
-	createKeyboard as createEvaKeyboard
-} from './eva/setup.js';
 
+import {
+	renderOptions,
+	SVGRenderingContext,
+	unsupportedChars
+} from './main.js';
 import {
 	MySelect
 } from './utils/MySelect.js';
-import {
-	unsupportedChars,
-	renderOptions,
-	SVGRenderingContext
-} from './main.js';
 
 // initialize fetching unsupported characters
 export const unsupportedCharacters = new unsupportedChars();
@@ -83,7 +86,7 @@ const img = document.getElementById('output-img');
 // Init language selector & constants
 customElements.define('my-select', MySelect);
 const langs = langSelect.querySelectorAll('input');
-const [SHERMAN, COT, TARDIS, FLUX, DIFLUX, CW, GC, CB, CC, TKG, DOT, ABB, DF, EVA, BPJM, ODD, ASTRA] = [...langs].map(input => input.value);
+const [SHERMAN, CYRILLIC, COT, TARDIS, FLUX, DIFLUX, CW, GC, CB, CC, TKG, DOT, ABB, DF, EVA, BPJM, ODD, ASTRA] = [...langs].map(input => input.value);
 
 // Event Callbacks
 export function translate(event) {
@@ -96,6 +99,7 @@ export function translate(event) {
 
 	const langsDict = {
 		[SHERMAN]: renderShermans,
+		[CYRILLIC]: renderCyrillicShermans,
 		[COT]: renderDoctorsCot,
 		[TARDIS]: renderTARDISConsole,
 		[FLUX]: renderFlux,
@@ -136,6 +140,7 @@ export function selectLang(event) {
 export function activateControls(lang) {
 	const langsDict = {
 		[SHERMAN]: { rndrOpt: ["circular", "convertc", "stacking"] },
+		[CYRILLIC]: { rndrOpt: ["circular", "stacking", "combine"] },
 		[COT]: { active: ["keyoptions", "cot-keys"] },
 		[TARDIS]: {	rndrOpt: ["circular"] },
 		[FLUX]: { rndrOpt: ["circular"] },
