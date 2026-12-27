@@ -151,7 +151,7 @@ export function activateControls(lang) {
 		[EVA]: { rndrOpt: ["circular"], active: ["keyoptions", "eva-keys"] },
 		[BPJM]: {},
 		[ODD]: { active: ["keyoptions", "oddism-keys"] },
-		[ASTRA]: { rndrOpt: ["circular", "stacking"] }
+		[ASTRA]: { rndrOpt: ["circular", "stacking", "as_double", "as_reverse", "as_multiword", "as_cont", "as_max", "as_labels", "as_grid", "as_gridsent"] }
 	};
 
 	if (lang in langsDict) {
