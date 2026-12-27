@@ -1,721 +1,100 @@
-import {
-	includes,
-	renderOptions
-} from '../main.js';
+// rows = stem shape
+const ROWS = [["b","d","g","l","j","r"],["ch","h","k","p","w","t"],["m","n","ng","y","x","sh"],["f","c","th","v","s","z"]];
+export const consonants = {};
+ROWS.forEach((row, r) => row.forEach((l, c) => consonants[l] = { row: r, col: c }));
+export const vowels = "aeiou";
 
-//specify base for every letter, assign base to latin characters and specify geometric properties
-export class astraBase {
-	constructor(consonant, vowel) {
-		this.consonant = consonant;
-		this.vowel = vowel;
-		this.scgtable = {
-			/* example: { // name of group
-				contains: [...], // array of characters for which the handling and properties apply
-				centerYoffset: NUMBER, // relative offset to the y-position of the word line/circle
-				radialPlacement: function (radiant=DEFAULTVALUE){ // position of items to be placed relative to the center of the base
-					let options = {
-						ve: {x: 0, y: 0}, // e.g. placing of e-vowel on the center of the base
-						va: {x: 0, y: -this.centerYoffset}, // e.g. placing of the a-vowel still outside of the word-circle
-						vo: { // e.g. placing of the o-vowel or everything else on the base-circle/-arc
-							x: consonant * Math.cos(radiant),
-							y: -consonant * Math.sin(radiant)
-						}
-					}
-					if (!(item in options)) item = "vo"; // same rules for o, diacritics, line-decorators
-					return options[item]; // returns x- and y-properties
-				},
-				draw: function (x, y, r, rad=0, group) { // drawing instructions based on center of character
-					SVGRenderingContext-draw instructions...
-				}
-			}*/
-			// punctuation: {
-			// 	contains: [".", "?", "!", "\"", "'", "-", ",", ";", ":"],
-			// 	centerYoffset: 0,
-			// 	radialPlacement: function (rad = 1.75) {
-			// 		return {
-			// 			x: -Math.cos(Math.PI * (rad - .25)),
-			// 			y: Math.sin(Math.PI * (rad - .25))
-			// 		};
-			// 	},
-			// 	draw: function (ctx, letter, x, y, r, rad) {
-			// 		return;
-			// 	}
-			// },
-			// number: {
-			// 	contains: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "/", "\\"], // last ones are control characters for number ending and negative numbers
-			// 	centerYoffset: -consonant * 1.25,
-			// 	radialPlacement: function (rad = .25) {
-			// 		return {
-			// 			x: consonant * Math.cos(Math.PI * rad),
-			// 			y: -consonant * Math.sin(Math.PI * rad)
-			// 		}
-			// 	},
-			// 	draw: function (ctx, x, y, r, rad = 0, group) {
-			// 		ctx.drawShape('circle', group.linewidth, {
-			// 			cx: x,
-			// 			cy: y,
-			// 			r: r
-			// 		});
-			// 	}
-			// },
-			ve: {
-				contains: ["e", "é", "è", "i", "í", "ì", "u", "ü", "ú", "ù", "æ", "ê", "î", "û", "ě", "ǐ", "ǔ", "ǚ", "&"],
-				centerYoffset: 0,
-				radialPlacement: function (rad = .25) {
-					return {
-						x: vowel * Math.cos(Math.PI * rad),
-						y: -vowel * Math.sin(Math.PI * rad)
-					}
-				},
-				draw: function (ctx, x, y, r, rad = 0, group) {
-					ctx.drawShape('circle', group.linewidth, {
-						cx: x,
-						cy: y,
-						r: r
-					});
-				}
-			},
-			va: {
-				contains: ["a", "ä", "á", "à", "å", "â", "ǎ"],
-				centerYoffset: vowel * 1.75,
-				radialPlacement: function (rad = .25) {
-					return {
-						x: vowel * Math.cos(Math.PI * rad),
-						y: -vowel * Math.sin(Math.PI * rad)
-					}
-				},
-				draw: function (ctx, x, y, r, rad = 0, group) {
-					ctx.drawShape('circle', group.linewidth, {
-						cx: x,
-						cy: y,
-						r: r
-					});
-				}
-			},
-			vo: {
-				contains: ["o", "ö", "ó", "ò", "ø", "ô", "ǒ"],
-				centerYoffset: -vowel * 1.75,
-				radialPlacement: function (rad = .25) {
-					return {
-						x: vowel * Math.cos(Math.PI * rad),
-						y: -vowel * Math.sin(Math.PI * rad)
-					}
-				},
-				draw: function (ctx, x, y, r, rad = 0, group) {
-					ctx.drawShape('circle', group.linewidth, {
-						cx: x,
-						cy: y,
-						r: r
-					});
-				}
-			},
-			vwa: {
-				contains: ["a"],
-				centerYoffset: 0,
-				draw: function (ctx, x, y, r, rad = 0, group) {
-					// gaps in the word circle are made by masking within the calling draw function
-					ctx.drawShape('circle', 0, {
-						cx: x,
-						cy: y,
-						r: r - 19,
-						clipPath: group.clip
-					});
-					ctx.drawShape('circle', group.linewidth, {
-						cx: x,
-						cy: y,
-						r: r - 15,
-						clipPath: group.clip
-					});
-				}
-			},
-			vwe: {
-				contains: ["e"],
-				centerYoffset: 0,
-				radialPlacement: function (rad = .25, item = "vo") {
-				let options = {
-						ve: {
-							x: 0,
-							y: 0
-						},
-						va: {
-							x: vowel * 1.75 * Math.sin(Math.PI * (rad - .25)),
-							y: -this.centerYoffset + vowel * 1.75 * Math.cos(Math.PI * (rad - .25))
-						},
-						vo: {
-							x: consonant * Math.cos(Math.PI * (.5 + rad)),
-							y: -consonant * Math.sin(Math.PI * (.5 + rad))
-						}
-					}
-					if (!(item in options)) item = "vo";
-					return options[item];
-				},
-				draw: function (ctx, x, y, r, rad = 0, group) {
-					// gaps in the word circle are made by masking within the calling draw function
-					// ctx.drawShape('circle', 0, {
-					// 	cx: x + 5,
-					// 	cy: y,
-					// 	r: r - 19,
-					// 	clipPath: group.clip
-					// });
-					// ctx.drawShape('circle', 0, {
-					// 	cx: x - 5,
-					// 	cy: y,
-					// 	r: r - 19,
-					// 	clipPath: group.clip
-					// });
-				}
-			},
-			vwi: {
-				contains: ["i"],
-				centerYoffset: 0,
-				radialPlacement: function (rad = .25, item = "vo") {
-				let options = {
-						ve: {
-							x: 0,
-							y: 0
-						},
-						va: {
-							x: vowel * 1.75 * Math.sin(Math.PI * (rad - .25)),
-							y: -this.centerYoffset + vowel * 1.75 * Math.cos(Math.PI * (rad - .25))
-						},
-						vo: {
-							x: consonant * Math.cos(Math.PI * (.5 + rad)),
-							y: -consonant * Math.sin(Math.PI * (.5 + rad))
-						}
-					}
-					if (!(item in options)) item = "vo";
-					return options[item];
-				},
-				draw: function (ctx, x, y, r, rad = 0, group) {
-					// gaps in the word circle are made by masking within the calling draw function
-					ctx.drawShape('circle', 0, {
-						cx: x + 5,
-						cy: y,
-						r: r - 19,
-						clipPath: group.clip
-					});
-					ctx.drawShape('circle', 0, {
-						cx: x - 5,
-						cy: y,
-						r: r - 19,
-						clipPath: group.clip
-					});
-				}
-			},
-			vwo: {
-				contains: ["o"],
-				centerYoffset: 0,
-				radialPlacement: function (rad = .25, item = "vo") {
-				let options = {
-						ve: {
-							x: 0,
-							y: 0
-						},
-						va: {
-							x: vowel * 1.75 * Math.sin(Math.PI * (rad - .25)),
-							y: -this.centerYoffset + vowel * 1.75 * Math.cos(Math.PI * (rad - .25))
-						},
-						vo: {
-							x: consonant * Math.cos(Math.PI * (.5 + rad)),
-							y: -consonant * Math.sin(Math.PI * (.5 + rad))
-						}
-					}
-					if (!(item in options)) item = "vo";
-					return options[item];
-				},
-				draw: function (ctx, x, y, r, rad = 0, group) {
-					// gaps in the word circle are made by masking within the calling draw function
-					ctx.drawShape('circle', 0, {
-						cx: x + 5,
-						cy: y,
-						r: r - 19,
-						clipPath: group.clip
-					});
-					ctx.drawShape('circle', 0, {
-						cx: x - 5,
-						cy: y,
-						r: r - 19,
-						clipPath: group.clip
-					});
-				}
-			},
-			vwu: {
-				contains: ["u"],
-				centerYoffset: 0,
-				radialPlacement: function (rad = .25, item = "vo") {
-				let options = {
-						ve: {
-							x: 0,
-							y: 0
-						},
-						va: {
-							x: vowel * 1.75 * Math.sin(Math.PI * (rad - .25)),
-							y: -this.centerYoffset + vowel * 1.75 * Math.cos(Math.PI * (rad - .25))
-						},
-						vo: {
-							x: consonant * Math.cos(Math.PI * (.5 + rad)),
-							y: -consonant * Math.sin(Math.PI * (.5 + rad))
-						}
-					}
-					if (!(item in options)) item = "vo";
-					return options[item];
-				},
-				draw: function (ctx, x, y, r, rad = 0, group) {
-					// gaps in the word circle are made by masking within the calling draw function
-					ctx.drawShape('circle', 0, {
-						cx: x + 5,
-						cy: y,
-						r: r - 19,
-						clipPath: group.clip
-					});
-					ctx.drawShape('circle', 0, {
-						cx: x - 5,
-						cy: y,
-						r: r - 19,
-						clipPath: group.clip
-					});
-				}
-			},
-			planet: {
-				contains: ["b", "d", "g", "l", "j", "r"],
-				centerYoffset: 0,
-				radialPlacement: function (rad = .25, item = "vo") {
-				let options = {
-						ve: {
-							x: 0,
-							y: 0
-						},
-						va: {
-							x: vowel * 1.75 * Math.sin(Math.PI * (rad - .25)),
-							y: -this.centerYoffset + vowel * 1.75 * Math.cos(Math.PI * (rad - .25))
-						},
-						vo: {
-							x: consonant * Math.cos(Math.PI * (.5 + rad)),
-							y: -consonant * Math.sin(Math.PI * (.5 + rad))
-						}
-					}
-					if (!(item in options)) item = "vo";
-					return options[item];
-				},
-				draw: function (ctx, x, y, r, rad = 0, group) {
-					// gaps in the word circle are made by masking within the calling draw function
-					ctx.drawShape('circle', group.linewidth, {
-						cx: x,
-						cy: y,
-						r: r - 18,
-						clipPath: group.clip
-					});
-				}
-			},
-			moon: {
-				contains: ["ch", "h", "k", "p", "w", "t"],
-				centerYoffset: 0,
-				radialPlacement: function (rad = .25, item = "vo") {
-				let options = {
-						ve: {
-							x: 0,
-							y: 0
-						},
-						va: {
-							x: vowel * 1.75 * Math.sin(Math.PI * (rad - .25)),
-							y: -this.centerYoffset + vowel * 1.75 * Math.cos(Math.PI * (rad - .25))
-						},
-						vo: {
-							x: consonant * Math.cos(Math.PI * (.5 + rad)),
-							y: -consonant * Math.sin(Math.PI * (.5 + rad))
-						}
-					}
-					if (!(item in options)) item = "vo";
-					return options[item];
-				},
-				draw: function (ctx, x, y, r, rad = 0, group) {
-					// gaps in the word circle are made by masking within the calling draw function
-					ctx.drawShape('path', group.linewidth, {
-						d: ctx.circularArc(x, y, r - 18, 0.1 * Math.PI, 1.4 * Math.PI, "major"),
-						clipPath: group.clip
-					});
-					ctx.drawShape('path', group.linewidth, {
-						d: ctx.circularArc(x, y, r - 18, 0.1 * Math.PI, 1.4 * Math.PI, "minor"),
-						clipPath: group.clip
-					});
-				}
-			},
-			star: {
-				contains: ["m", "n", "ng", "y", "x", "sh"],
-				centerYoffset: 0,
-				radialPlacement: function (rad = .25, item = "vo") {
-				let options = {
-						ve: {
-							x: 0,
-							y: 0
-						},
-						va: {
-							x: vowel * 1.75 * Math.sin(Math.PI * (rad - .25)),
-							y: -this.centerYoffset + vowel * 1.75 * Math.cos(Math.PI * (rad - .25))
-						},
-						vo: {
-							x: consonant * Math.cos(Math.PI * (.5 + rad)),
-							y: -consonant * Math.sin(Math.PI * (.5 + rad))
-						}
-					}
-					if (!(item in options)) item = "vo";
-					return options[item];
-				},
-				draw: function (ctx, x, y, r, rad = 0, group) {
-					// gaps in the word circle are made by masking within the calling draw function
-					ctx.drawShape('path', group.linewidth, {
-						d: ctx.circularArc(x, y, r - 18, 0 * Math.PI, 1.5 * Math.PI, "minor"),
-						clipPath: group.clip
-					});
-					ctx.drawShape('path', group.linewidth, {
-						d: ctx.circularArc(x, y, r - 18, 1.5 * Math.PI, 1 * Math.PI, "minor"),
-						clipPath: group.clip
-					});
-					ctx.drawShape('path', group.linewidth, {
-						d: ctx.circularArc(x, y, r - 18, 1 * Math.PI, 0.5 * Math.PI, "minor"),
-						clipPath: group.clip
-					});
-					ctx.drawShape('path', group.linewidth, {
-						d: ctx.circularArc(x, y, r - 18, 0.5 * Math.PI, 0 * Math.PI, "minor"),
-						clipPath: group.clip
-					});
-				}
-			},
-			eclipse: {
-				contains: ["f", "c", "th", "v", "s", "z"],
-				centerYoffset: 0,
-				radialPlacement: function (rad = .25, item = "vo") {
-				let options = {
-						ve: {
-							x: 0,
-							y: 0
-						},
-						va: {
-							x: vowel * 1.75 * Math.sin(Math.PI * (rad - .25)),
-							y: -this.centerYoffset + vowel * 1.75 * Math.cos(Math.PI * (rad - .25))
-						},
-						vo: {
-							x: consonant * Math.cos(Math.PI * (.5 + rad)),
-							y: -consonant * Math.sin(Math.PI * (.5 + rad))
-						}
-					}
-					if (!(item in options)) item = "vo";
-					return options[item];
-				},
-				draw: function (ctx, x, y, r, rad = 0, group) {
-					// gaps in the word circle are made by masking within the calling draw function
-					ctx.drawShape('circle', group.linewidth, {
-						cx: x+2.5,
-						cy: y-2.5,
-						r: r - 18,
-						clipPath: group.clip
-					});
-					ctx.drawShape('circle', group.linewidth, {
-						cx: x-2.5,
-						cy: y+2.5,
-						r: r - 18,
-						clipPath: group.clip
-					});
-				}
-			}
-		}
-	}
+const TAU = Math.PI * 2;
+export const pt = (x, y, r, a) => [x + r * Math.cos(a), y + r * Math.sin(a)];
+export const line = (ctx, a, b, w = 3, extra = {}) => ctx.drawShape("path", w, { d: `M ${a} L ${b}`, ...extra });
+export const ring = (ctx, x, y, r, w = 3, extra = {}) => ctx.drawShape("circle", w, { cx: x, cy: y, r, ...extra });
+export const dot = (ctx, x, y, r) => ctx.drawShape("circle", 0, { cx: x, cy: y, r });
+export function arc(ctx, x, y, r, from, to, w = 3, extra = {}) { // clockwise on screen
+	const span = ((to - from) % TAU + TAU) % TAU;
+	ctx.drawShape("path", w, { d: `M ${pt(x, y, r, from)} A ${r} ${r} 0 ${span > Math.PI ? 1 : 0} 1 ${pt(x, y, r, to)}`, ...extra });
+}
 
-	getBase(char) { // return name of base the given character is assigned to
-		let rtrn = false;
-		Object.keys(this.scgtable).forEach(row => {
-			if (includes(this.scgtable[row].contains, char)) rtrn = row;
-		});
-		return rtrn;
+export function stem(ctx, row, x, y, s, capital) {
+	const extra = capital ? { "stroke-dasharray": "3 3" } : {};
+	if (row == 0) ring(ctx, x, y, s, 3, extra);
+	else if (row == 1) ctx.drawShape("path", 3, { d: `M ${x} ${y - s} A ${s} ${s} 0 1 0 ${x + s} ${y} A ${s * .75} ${s * .75} 0 0 1 ${x} ${y - s} Z`, ...extra });
+	else if (row == 2) {
+		const p = [...Array(8).keys()].map(i => pt(x, y, i % 2 ? s * .36 : s * 1.05, i * TAU / 8 - Math.PI / 2));
+		ctx.drawShape("path", 3, { d: `M ${p.join(" L ")} Z`, ...extra });
+	} else {
+		ring(ctx, x - s * .28, y + s * .2, s * .75, 2.5, extra);
+		ring(ctx, x + s * .28, y - s * .2, s * .75, 2.5, extra);
 	}
 }
 
-// specify decoration for every letter
-export class astraDeco {
-	constructor(base) {
-		this.base = base;
-		this.scgtable = {
-			/* example: { // name of group
-				contains: [...], // array of characters for which the handling and properties apply
-				radiants: [.8, .7], // array of one or multiple radiant-proportions to place the deocrator on
-				fromto: [.5, 1.5] // array of one or two radius factors to place all decorators, first for circles, both for line-starts and -endings
-			}*/
-			"null": {
-				contains: ["b", "ch", "m", "f"],
-			},
-			".": {
-				contains: ["."],
-				radiants: [1.25],
-				fromto: [1]
-			},
-			"?": {
-				contains: ["?"],
-				radiants: [1.175, 1.325],
-				fromto: [.8]
-			},
-			"!": {
-				contains: ["!"],
-				radiants: [1.1, 1.25, 1.4],
-				fromto: [.8]
-			},
-			"\"": {
-				contains: ["\""],
-				radiants: [1.25],
-				fromto: [1, .5]
-			},
-			"'": {
-				contains: ["'"],
-				radiants: [1.175, 1.325],
-				fromto: [1, .5]
-			},
-			"-": {
-				contains: ["-"],
-				radiants: [1.175, 1.25, 1.325],
-				fromto: [1, .5]
-			},
-			",": {
-				contains: [","],
-				radiants: [1.25],
-				fromto: [1]
-			},
-			";": {
-				contains: [";"],
-				radiants: [1.25],
-				fromto: [.8]
-			},
-			":": {
-				contains: [":"],
-				radiants: [1.25],
-				fromto: [1]
-			},
-			"&": {
-				contains: ["&"],
-				radiants: [1],
-				fromto: [1.5,-1.5]
-			},
-			"number": {
-				contains: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
-			},
-			// "il": {
-			// 	contains: ["i", "í", "ì", "î", "ǐ"],
-			// 	radiants: [1],
-			// 	fromto: [1, 3]
-			// },
-			// "ul": {
-			// 	contains: ["u", "ü", "ú", "ù", "û", "ǔ", "ǚ"],
-			// 	radiants: [1],
-			// 	fromto: [-1, 1]
-			// },
-			"mod": {
-				contains: ["r", "t", "sh", "z", "i"],
-				radiants: [2],
-				fromto: [-1, 1]
-			},
-			"vowel": {
-				contains: ["e", "i", "o", "u"],
-				radiants: [1.5, 0.5],
-				fromto: [1]
-			},
-			"0d": {
-				contains: ["d", "h", "n", "c"],
-				radiants: [],
-				fromto: [1]
-			},
-			"1d": {
-				contains: ["g", "k", "ng", "th"],
-				radiants: [.5],
-				fromto: [1]
-			},
-			"2d": {
-				contains: ["l", "p", "y", "v"],
-				radiants: [1.5, 0.5],
-				fromto: [1]
-			},
-			"3d": {
-				contains: ["j", "w", "x", "s"],
-				radiants: [4/3+0.5, 2/3+0.5, 0.5],
-				fromto: [1]
-			},
-			"minus": {
-				contains: ["\\"],
-				radiants: [1.1],
-				fromto: [-1, 1]
-			},
-		}
-	}
-	draw(ctx, deco, x, y, currentbase, baserad, group, letter) {
-		baserad += .5;
-		if (includes(["number"], deco)) {
-			group.linewidth = 1;
-			let number = parseInt(letter),
-				rad = .95;
-			for (let n = number; n > 0; n--) {
-				if (n > 4) { // circle for 5
-					ctx.drawShape('circle', 1, {
-						cx: x + this.base.scgtable.number.radialPlacement(rad).x * group.cresize * .9,
-						cy: y + this.base.scgtable.number.radialPlacement(rad).y * group.cresize * .9,
-						r: this.base.scgtable.number.radialPlacement(1.75).y * group.cresize * .15
-					});
-					n -= 4;
-				} else ctx.drawShape('line', 1, { // lines for every other digit
-					x1: x + this.base.scgtable.number.radialPlacement(rad).x * group.cresize,
-					y1: y + this.base.scgtable.number.radialPlacement(rad).y * group.cresize,
-					x2: x + this.base.scgtable.number.radialPlacement(rad).x * group.cresize * .8,
-					y2: y + this.base.scgtable.number.radialPlacement(rad).y * group.cresize * .8
-				});
-				rad -= .15;
-			}
-		} else if (includes(["0d","1d", "2d", "3d"], deco)) {
-			this.scgtable[deco].radiants.forEach(rad => {
-				let fromto = this.scgtable[deco].fromto;
-				ctx.drawShape('circle', 0, {
-					cx: x + this.base.scgtable[currentbase].radialPlacement(rad - baserad).x * fromto[0] * group.cresize * 0.75,
-					cy: y + this.base.scgtable[currentbase].radialPlacement(rad - baserad).y * fromto[0] * group.cresize * 0.75,
-					r: this.base.vowel * .25
-				});
-			});
-			ctx.drawShape('circle', group.linewidth, {
-					cx: x,
-					cy: y,
-					r: this.base.vowel * 1.5
-				}, "dashed");
-		} else if (includes(["vowel"], deco)) {
-			this.scgtable[deco].radiants.forEach(rad => {
-				let fromto = this.scgtable[deco].fromto;
-				ctx.drawShape('circle', 0, {
-					cx: y + this.base.scgtable[currentbase].radialPlacement(rad - baserad).x * 0.75,
-					cy: x + this.base.scgtable[currentbase].radialPlacement(rad - baserad).y * 0.75,
-					r: this.base.vowel * .25
-				});
-			});
-		} else if (includes(["mod"], deco)) {
-			this.scgtable[deco].radiants.forEach(rad => {
-				let fromto = this.scgtable[deco].fromto;
-				let resize = 0.75
-				let rotOffset = 1.75 * Math.PI
-				ctx.drawShape('line', group.linewidth, {
-					x1: x + this.base.scgtable[currentbase].radialPlacement(rad + rotOffset - baserad).x * fromto[1] * resize,
-					y1: y + this.base.scgtable[currentbase].radialPlacement(rad + rotOffset - baserad).y * fromto[1] * resize,
-					x2: x + this.base.scgtable[currentbase].radialPlacement(rad + rotOffset - baserad).x * fromto[0] * resize,
-					y2: y + this.base.scgtable[currentbase].radialPlacement(rad + rotOffset - baserad).y * fromto[0] * resize
-				});
-			});
-		} else if (includes(["2ndvowel"], deco)) {
-			this.scgtable[deco].radiants.forEach(rad => {
-				let fromto = this.scgtable[deco].fromto;
-				ctx.drawShape('circle', group.linewidth, {
-					cx: x + this.base.scgtable[currentbase].radialPlacement(rad - baserad).x * fromto[0] * group.cresize,
-					cy: y + this.base.scgtable[currentbase].radialPlacement(rad - baserad).y * fromto[0] * group.cresize,
-					r: this.base.vowel
-				});
-			});
-		} else if (includes(["circumflex"], deco)) {
-			this.scgtable[deco].radiants.forEach(rad => {
-				let fromto = this.scgtable[deco].fromto,
-					charactertype = includes(currentbase, ["ve", "va", "vo"]) ? "vowel" : "consonent";
-				let currentbaseradius = charactertype == "vowel" ? this.base.vowel : this.base.consonant,
-					currentresize = charactertype == "vowel" ? group.vresize : group.cresize;
-				ctx.drawShape('path', group.linewidth, {
-					d: ctx.circularArc(
-						x ,
-						y  ,
-						currentbaseradius * currentresize * .85, Math.PI * (1.075 - rad + baserad), Math.PI * (1.925 - rad + baserad),"minor"
-					)
-				});
-			});
-		} else if (includes(["caron"], deco)) {
-			this.scgtable[deco].radiants.forEach(rad => {
-				let fromto = this.scgtable[deco].fromto,
-					charactertype = includes(currentbase, ["ve", "va", "vo"]) ? "vowel" : "consonent";
-				let currentbaseradius = charactertype == "vowel" ? this.base.vowel : this.base.consonant,
-					currentresize = charactertype == "vowel" ? group.vresize : group.cresize;
-				ctx.drawShape('path', group.linewidth, {
-					d: ctx.circularArc(
-						x ,
-						y,
-						currentbaseradius * currentresize * .85, Math.PI * (rad -1.925 + baserad), Math.PI * (rad -1.075 + baserad),"minor"
-					)
-				});
-			});
-		} else if (includes(this.base.scgtable.punctuation.contains, deco)) {
-			this.scgtable[deco].radiants.forEach(rad => {
-				let fromto = this.scgtable[deco].fromto;
-				if (includes(["?", "!", ";"], deco)) {
-					ctx.drawShape('circle', 0, {
-						cx: x + this.base.scgtable[currentbase].radialPlacement(rad - baserad).x * fromto[0] * this.base.consonant * 2,
-						cy: y + this.base.scgtable[currentbase].radialPlacement(rad - baserad).y * fromto[0] * this.base.consonant * 2,
-						r: this.base.vowel * .5
-					});
-				} else if (includes(["\"", "'", "-"], deco)) {
-					ctx.drawShape('line', 1, {
-						x1: x + this.base.scgtable[currentbase].radialPlacement(rad - baserad).x * fromto[0] * this.base.consonant * 2,
-						y1: y + this.base.scgtable[currentbase].radialPlacement(rad - baserad).y * fromto[0] * this.base.consonant * 2,
-						x2: x + this.base.scgtable[currentbase].radialPlacement(rad - baserad).x * fromto[1] * this.base.consonant * 2,
-						y2: y + this.base.scgtable[currentbase].radialPlacement(rad - baserad).y * fromto[1] * this.base.consonant * 2
-					});
-				} else if (includes(["."], deco)) {
-					ctx.drawShape('circle', 1, {
-						cx: x + this.base.scgtable[currentbase].radialPlacement(rad - baserad).x * fromto[0] * this.base.consonant * 2,
-						cy: y + this.base.scgtable[currentbase].radialPlacement(rad - baserad).y * fromto[0] * this.base.consonant * 2,
-						r: this.base.vowel
-					});
-				} else if (includes([","], deco)) {
-					ctx.drawShape('circle', 0, {
-						cx: x + this.base.scgtable[currentbase].radialPlacement(rad - baserad).x * fromto[0] * this.base.consonant * 2,
-						cy: y + this.base.scgtable[currentbase].radialPlacement(rad - baserad).y * fromto[0] * this.base.consonant * 2,
-						r: this.base.vowel
-					});
-				} else if (includes([":"], deco)) {
-					ctx.drawShape('circle', 1, {
-						cx: x + this.base.scgtable[currentbase].radialPlacement(rad - baserad).x * fromto[0] * this.base.consonant * 2,
-						cy: y + this.base.scgtable[currentbase].radialPlacement(rad - baserad).y * fromto[0] * this.base.consonant * 2,
-						r: this.base.vowel
-					});
-					ctx.drawShape('circle', 1, {
-						cx: x + this.base.scgtable[currentbase].radialPlacement(rad - baserad).x * fromto[0] * this.base.consonant * 2,
-						cy: y + this.base.scgtable[currentbase].radialPlacement(rad - baserad).y * fromto[0] * this.base.consonant * 2,
-						r: this.base.vowel * .75
-					});
-				}
-			});
-		} else {
-			/* lines, diacritics, minus for numbers*/
-			this.scgtable[deco].radiants.forEach(rad => {
-				let fromto = this.scgtable[deco].fromto;
-				let resize = includes(["il", "ul"], deco) ? group.vresize : group.cresize;
-				ctx.drawShape('line', group.linewidth, {
-					x1: x + this.base.scgtable[currentbase].radialPlacement(rad - baserad).x * fromto[0] * resize,
-					y1: y + this.base.scgtable[currentbase].radialPlacement(rad - baserad).y * fromto[0] * resize,
-					x2: x + this.base.scgtable[currentbase].radialPlacement(rad - baserad).x * fromto[1] * resize,
-					y2: y + this.base.scgtable[currentbase].radialPlacement(rad - baserad).y * fromto[1] * resize
-				});
-			});
-		}
-	}
-	getDeco(char) { // return array of names of decorators the given character is assigned to
-		let rtrn = [];
-		Object.keys(this.scgtable).forEach(row => {
-			if (includes(this.scgtable[row].contains, char)) rtrn.push(row);
-		});
-		return (!rtrn.length || (rtrn.length == 1 && rtrn[0] == "null")) ? false : rtrn;
-	}
+export function orbit(ctx, col, x, y, r, out, capital) {
+	if (col < 1 || col > 4) return;
+	ring(ctx, x, y, r, 3, capital ? {} : { "stroke-dasharray": "6 4" });
+	const angles = { 2: [.8], 3: [-2.2, .8], 4: [-1.6, .8, 2.8] }[col] || [];
+	angles.forEach(a => dot(ctx, ...pt(x, y, r, out + a), 5.5));
 }
 
-/**Copyright 2020-2025 Mightyfrong, erroronline1, ModisR
- *
- * This file is part of the Gallifreyan Translation Helper,
- * henceforth referred to as "the GTH".
- *
- * The GTH is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * The GTH is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with the GTH.  If not, see <https://www.gnu.org/licenses/>.
- */
+// dist from vowel mid to dot
+export const vowelOffset = (v, cap) => (cap ? { a: 0, e: 14, u: 18, i: 20, o: 23 } : { a: 0, e: 10, u: 16, i: 18, o: 21 })[v];
+
+export function vowel(ctx, v, cx, cy, r, a, cap) { // (cx, cy, r) = word ring, a = angle of the vowel on it
+	const d = vowelOffset(v, cap);
+	const halo = (x, y) => ring(ctx, x, y, 9, 2.5, { "stroke-dasharray": "4.5 2.5" });
+	if (v == "a") {
+		const [x, y] = pt(cx, cy, r, a);
+		if (cap) halo(x, y); else ring(ctx, x, y, 9);
+		dot(ctx, x, y, 4);
+		return;
+	}
+	[-d, d].forEach(s => {
+		const [x, y] = pt(cx, cy, r, a + s / r);
+		dot(ctx, x, y, cap && v == "e" ? 5 : 6);
+		if (cap && v == "e") halo(x, y);
+	});
+	const section = (from, to, extra) => arc(ctx, cx, cy, r, a + from / r, a + to / r, 3, extra);
+	if (v == "u") {
+		if (!cap) section(-d, d);
+		else { // dashed, but still joined to both dots
+			section(-d, 5 - d);
+			section(d - 5, d);
+			section(8 - d, d - 8, { "stroke-dasharray": `${(2 * d - 24) / 2} 4` });
+		}
+	}
+	const dashDot = cap ? { "stroke-dasharray": "2 3 6 3" } : {};
+	if (v == "i") section(cap ? 8 - d : -d, cap ? d - 8 : d, dashDot);
+	if (v == "o") section((cap ? 9 : 11) - d, d - (cap ? 9 : 11), dashDot);
+	if (v == "i") line(ctx, pt(cx, cy, r - 9, a), pt(cx, cy, r + 9, a));
+}
+
+export function number(ctx, n, x, y) {
+	const rings = Math.floor(n / 4);
+	ring(ctx, x, y, 24);
+	for (let i = 0; i <= rings; i++) ring(ctx, x, y, 6 + i * 4.5, 2.5);
+	const angles = [[], [Math.PI / 2], [Math.PI / 2, -Math.PI / 2], [Math.PI / 2, -.6, Math.PI + .6]][n % 4];
+	angles.forEach(a => line(ctx, pt(x, y, 6, a), pt(x, y, 24, a)));
+}
+
+// - and ' inner
+export function mark(ctx, { m, opening }, cx, cy, r, a, dir) {
+	const inside = m == "-" || m == "'";
+	const R = r + (inside ? -11 : m == '"' ? 19 : 13);
+	const at = d => a + dir * d / R; // d > 0 is forward in reading order
+	const [x, y] = pt(cx, cy, R, a);
+	const curve = (from, to, extra) => arc(ctx, cx, cy, R, at(dir > 0 ? from : to), at(dir > 0 ? to : from), 3, extra);
+	const dashed = (from, to) => curve(from, to, { "stroke-dasharray": "8 5" });
+	const arrow = tip => [-1, 1].forEach(s => line(ctx, pt(cx, cy, R, at(tip)), pt(cx, cy, R + s * 6, at(tip - 8))));
+	if (m == "-") curve(-13, 13);
+	else if (m == "'") { curve(-17, -3); curve(3, 17); }
+	else if (m == ".") ring(ctx, x, y, 6);
+	else if (m == ",") { ring(ctx, x, y, 6); dashed(-16, 16); }
+	else if (m == "?") { dot(ctx, x, y, 7); dashed(-18, 18); }
+	else if (m == "!") { dot(ctx, ...pt(cx, cy, R, at(-12)), 7); dashed(-6, 17); arrow(17); }
+	else if (m == ":") { dashed(-16, 16); arrow(16); }
+	else if (m == ";") { dashed(-6, 14); arrow(14); }
+	else { // quotation mark
+		const facing = a + dir * (opening ? -1 : 1) * Math.PI / 2;
+		ring(ctx, x, y, 5);
+		arc(ctx, x, y, 11, facing - Math.PI / 2, facing + Math.PI / 2);
+		[-1, 1].forEach(s => line(ctx, pt(x, y, 5, facing + s * Math.PI / 2), pt(x, y, 11, facing + s * Math.PI / 2)));
+	}
+}
