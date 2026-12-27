@@ -1,343 +1,319 @@
-// why these import can not be done from the main.js file is subject of speculations.
-// maybe because this is the initial default translator?
-import {
-	includes,
-	dimensionObj as dimension
-} from '../utils/funcs.js';
-import {
-	UILanguage
-} from '../utils/UILanguage.js';
-import {
-	consonant,
-	vowel
-} from './setup.js';
-import {
-	astraBase,
-	astraDeco
-} from './glyphs.js';
+import { consonants, vowels, vowelOffset, pt, line, ring, dot, arc, stem, orbit, vowel, number, mark } from './glyphs.js';
 
-let qLetter; // is there a "q"?
-let canvas = {}; // canvas properties
-let option; // user selected render options handler
-let glyphs = { // glyph dimensions object
-	num: 0,
-	width: 0,
-	height: 0
-};
+const TAU = Math.PI * 2, BOTTOM = Math.PI / 2;
+const MARKS = `.,?!:;"'()-`;
+const MAX_FLAT = 6; // more sentences than this start a second orbit
+const GAP = 66, SLOT = 62;
 
-// add module-specific language chunks
-UILanguage.say.qLetter = {
-	en: "I am guessing this is a name but if its not, what is a lone Q doing there?",
-	de: "Vermutlich ist es ein Name, aber falls nicht: was macht ein einsames Q hier?",
-	lt: "Manau, tai vardas, bet jei ne, koks vienišas Q yra ten?"
-};
+const isBracket = u => u.type == "m" && "()".includes(u.m);
+const letterLimit = (opt, unpacked) => opt.as_multiword && Number(opt.as_max) || unpacked;
+const sum = list => list.reduce((total, n) => total + n, 0);
+const last = list => list[list.length - 1];
 
-const base = new astraBase(consonant, vowel);
-const deco = new astraDeco(base);
-
-export function render(input, renderOptions, unsupportedCharacters, SVGRenderingContext) {
-	//retrieve options and make them compact
-	option = renderOptions.get();
-
-	// convert input-string to grouped array and determine number of groups
-	let groupedInput = grouped.groups(input.toLowerCase()),
-		biggestWordCircle = 0;
-	glyphs.num = 0; // reset for new input
-	groupedInput.forEach(word => {
-		word.forEach(groups => {
-			if (option.circular) {
-				let twc2 = dimension.wordcircleRadius(groups.length, consonant) * 4.5;
-				if (biggestWordCircle < twc2) biggestWordCircle = twc2;
-			} else {
-				glyphs.num += groups.length;
+// text -> sentences -> words -> units
+function parse(input, opt, unsupported) {
+	let text = input.trim().replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/…/g, "...")
+		.replace(/q(u?)/gi, (m, u) => (m[0] == "Q" ? "K" : "k") + (u ? "w" : ""));
+	text = text.replace(/\d+/g, n => BigInt(n).toString(12).replace(/a/g, "↊").replace(/b/g, "↋"));
+	const sentences = [[]];
+	text.split(/(\|)|\s+/).filter(Boolean).forEach(raw => {
+		if (raw == "|") return sentences.push([]); // translator only qol feature for system break, not drawn
+		const units = [];
+		let opening = false, started = false; // brackets attach to glyhs, quotes need a direction
+		(raw.match(/ch|sh|th|ng|./giu) || []).forEach((token, i, tokens) => {
+			const l = token.toLowerCase(), text = token;
+			const cap = token[0] != l[0];
+			if (consonants[l]) addConsonant(units, { ...consonants[l], cap }, text, opt, opening);
+			else if (vowels.includes(l)) units.push({ type: "v", v: l, cap, text });
+			else if (/[0-9↊↋]/.test(l)) units.push({ type: "n", n: "0123456789↊↋".indexOf(l), text });
+			else if (MARKS.includes(l)) {
+				// brackets encapsulate neighbouring letter or number else stands alone
+				const glyph = t => t && /^([a-z]+|[0-9↊↋])$/i.test(t);
+				if (l == "(" && glyph(tokens[i + 1])) opening = true;
+				else if (l == ")" && glyph(tokens[i - 1])) units[units.length - 1].close = true;
+				else units.push({ type: "m", m: l, text, opening: l == '"' && !started });
+				return;
 			}
+			else return unsupported.add(token);
+			started = true;
+			if (opening) { units[units.length - 1].open = true; opening = false; }
 		});
-		glyphs.num++;
-	})
-	// set canvas scale according to number of letters/groups
-	if (option.circular) {
-		glyphs.width = glyphs.height = biggestWordCircle + consonant;
-		canvas["currentX"] = glyphs.width * .5;
-		canvas["currentY"] = glyphs.height * .5;
-	} else {
-		glyphs.width = consonant * 4;
-		glyphs.height = consonant * 6;
-		canvas["currentX"] = 0;
-		canvas["currentY"] = -glyphs.height * .5;
-	}
-	canvas["width"] = dimension.canvas(glyphs, option.maxWidth).width;
-	canvas["height"] = dimension.canvas(glyphs, option.maxWidth).height;
-	const ctx = new SVGRenderingContext(canvas.width, canvas.height);
-
-	// initialize widths, heights, default-values, draw-object
-	qLetter = false;
-
-	// iterate through input to set grouping instructions, handle exceptions and draw glyphs
-	groupedInput.forEach(words => { // loop through sentence
-		words.forEach(groups => { // loop through words
-			let groupnum = 0;
-			groups.forEach(group => { // loop through character-groups
-				groupnum++;
-				// prepare resizing for stacked characters but vowels
-				let lastStackedConsonantIndex = group.length - 1,
-					vowelindex;
-				// correction of initial resizing factor depending on last vowel within group
-				"aeiou.,".split("").forEach(vowel => {
-					vowelindex = group.indexOf(vowel);
-					if (vowelindex > -1 && vowelindex <= lastStackedConsonantIndex) lastStackedConsonantIndex = vowelindex - 1;
-				});
-				// reset offsets but hand over possible resizing factor, first base, current group related to number of groups
-				grouped.resetOffset(lastStackedConsonantIndex, base.getBase(group[0]), groups.length, groupnum, group.join(''), glyphs);
-				// iterate through characters within group
-				for (let l = 0; l < group.length; l++) {
-					// check whether an occuring dot or comma is a decimal sign or not
-					let isNumber = /*is number group */ includes("1234567890", [group[0], group[1]]) && (
-						( /*is comma*/ includes(",.", group[l]))
-						//						|| ( /*is last digit without comma*/ l == group.length - 1 && !includes(group, ",."))
-					);
-					if (isNumber && includes(",.", group[l])) group[l] = "|";
-					// adjust offset properties according to former character/base
-					if (l > 0) grouped.setOffset(group[l - 1], group[l]);
-					// draw
-					astraDraw(ctx, group[l], isNumber);
-
-					if (!base.getBase(group[l])) unsupportedCharacters.add(group[l]);
-
-				}
-			});
-		});
-		grouped.resetOffset();
-		astraDraw(ctx, " ", grouped);
+		if (units.length) last(sentences).push(units);
+		if (/[.!?]["')]*$/.test(raw)) sentences.push([]);
 	});
+	return sentences.filter(s => s.length);
+}
 
-	// complain about unsupported characters
-	unsupportedCharacters.get();
-
-	// complain about c and q
-	let output = "";
-	if (qLetter) {
-		output += "<br>" + UILanguage.write("qLetter");
+// try stacking if possible
+function addConsonant(units, c, text, opt, opening) {
+	const unit = last(units);
+	const dotted = col => col >= 1 && col <= 4;
+	if (!opening && unit?.type == "c" && !unit.close && unit.text.length + text.length <= letterLimit(opt, Infinity)) {
+		const part = last(unit.parts), col = last(part.cols);
+		const sameStem = part.row == c.row && part.cap == c.cap;
+		let stacked = true;
+		if (opt.as_double && sameStem && col == c.col && c.col < 5 && !part.big) { // double
+			if (c.col) part.cols.push(c.col); else part.big = true;
+		} else if (opt.stacking && sameStem && col != c.col && dotted(col) && dotted(c.col)) part.cols.push(c.col); // normal
+		else if (opt.as_reverse && part.row != c.row && col == c.col && dotted(col)) unit.parts.push({ ...c, cols: [c.col] });
+		else stacked = false;
+		if (stacked) return void (unit.text += text);
 	}
-	document.getElementById("output").innerHTML += output;
+	units.push({ type: "c", parts: [{ ...c, cols: [c.col] }], text });
+}
 
+// decide which words go on which ring
+function toRings(words, opt) {
+	const rings = [];
+	const max = letterLimit(opt, 7); // letters per ring
+	const count = units => sum(units.map(u => u.type == "m" ? 0 : u.text.length));
+	words.forEach(units => {
+		if (opt.as_cont && count(units) > max) { // continuous word
+			const chunks = [[]];
+			units.forEach(u => {
+				const chunk = last(chunks);
+				if (chunk.length && u.type != "m" && count(chunk) + u.text.length > max) chunks.push([u]);
+				else chunk.push(u);
+			});
+			chunks.forEach((c, i) => rings.push({ units: c, breaks: [], unfinished: i < chunks.length - 1, split: i < chunks.length - 1 }));
+			return;
+		}
+		const prev = last(rings);
+		if (opt.as_multiword && prev && !prev.split && count(prev.units) + count(units) <= max) { // multi-word
+			prev.breaks.push(prev.units.length);
+			prev.units = prev.units.concat(units);
+		} else rings.push({ units: units.slice(), breaks: [] });
+	});
+	// space also at end
+	rings.forEach(r => { if (r.breaks.length) r.breaks.push(r.units.length); });
+	let radius = 28, before = 0;
+	rings.forEach((r, k) => {
+		const big = Math.max(...r.units.map(reach));
+		const gap = k ? Math.max(GAP, before + big + 14) : Math.max(GAP, big + 36); // room for big stacks and their letters
+		before = opt.as_labels && big > 22 ? big + 26 : big + 6;
+		radius = Math.max(radius + gap, r.units.length * Math.max(SLOT, ...r.units.map(u => 2 * halfWidth(u) + 16)) / TAU);
+		r.r = radius;
+		r.units.forEach((u, i) => u.a = BOTTOM - i * TAU / r.units.length); // counter-clockwise from the bottom
+	});
+	return rings;
+}
+
+// radius of a consonant's outermost circle
+const outer = p => p.col >= 1 && p.col <= 4 ? 22 + (p.cols.length - 1) * 7 : p.big ? 26 : 14;
+// centres of a reverse stack's circles, measured along the word ring from its middle
+function offsets(u) {
+	const at = [0];
+	for (let i = 1; i < u.parts.length; i++) at.push(at[i - 1] + (outer(u.parts[i - 1]) + outer(u.parts[i])) * .84);
+	return at.map(d => d - at[at.length - 1] / 2);
+}
+const spread = u => offsets(u)[u.parts.length - 1];
+// how far a glyph extends away from the word ring
+const reach = u => u.type == "c" ? Math.max(...u.parts.map(outer)) : u.type == "n" ? 24 : u.m == '"' ? 27 : 20;
+// gap in le word ring
+const glyphHalf = u => u.type == "v" ? (u.v == "a" ? 13 : vowelOffset(u.v, u.cap) + (u.cap && u.v == "e" ? 11 : 7))
+	: u.type == "n" ? 28 : u.type == "m" ? 14
+	: (u.parts.length > 1 ? spread(u) : 0) + Math.max(...u.parts.map(outer)) + (u.parts[0].col % 5 ? 3 : 0);
+
+const halfWidth = u => Math.max(glyphHalf(u), !(u.open || u.close) ? 0
+	: u.type == "v" ? vowelOffset(u.v, u.cap) + 18 : u.type == "n" ? 33 : u.parts.length > 1 ? spread(u) + 22 : 22);
+const clearance = (u, side) => isBracket(u)
+	? (side == (u.m == "(" ? 1 : -1) ? -5 : 17)
+	: halfWidth(u) + 5;
+
+// bracket: -1 opening, 1 closing
+function bracket(ctx, u, cx, cy, r, a, dir, side) {
+	const stack = u.type == "c" && u.parts.length > 1;
+	const along = u.type == "v" ? vowelOffset(u.v, u.cap) : stack ? spread(u) : 0;
+	const part = stack ? u.parts[side < 0 ? 0 : u.parts.length - 1] : u.parts?.[0];
+	const size = u.type == "v" ? (u.v == "a" ? 15 : u.cap && u.v == "e" ? 14 : 12) : u.type == "n" ? 30 : part.big ? 31 : part.row == 2 ? 19 : 17;
+	const [x, y] = pt(cx, cy, r, a + side * dir * along / r);
+	halfCircle(ctx, x, y, size, a + side * dir * Math.PI / 2);
+}
+
+const halfCircle = (ctx, x, y, size, facing) => arc(ctx, x, y, size, facing - 1.25, facing + 1.25);
+
+// canon double f
+function casing(ctx, x, y, s, capital) {
+	const dx = s * .28, dy = -s * .2, r = s * .75;
+	const towards = Math.atan2(dy, dx), cut = Math.acos(Math.hypot(dx, dy) / r);
+	const extra = capital ? { "stroke-dasharray": "3 3" } : {};
+	arc(ctx, x - dx, y - dy, r, towards + cut, towards - cut, 3, extra);
+	arc(ctx, x + dx, y + dy, r, towards + Math.PI + cut, towards + Math.PI - cut, 3, extra);
+}
+
+// reverse stack
+function reverseStack(ctx, u, at, out) {
+	const centres = offsets(u).map(at); // first letter is read first
+	u.parts.forEach((p, i) => {
+		const [x, y] = centres[i], mine = outer(p);
+		const dashes = p.cap ? {} : { "stroke-dasharray": "6 4" };
+		stem(ctx, p.row, x, y, 11, p.cap);
+		p.cols.slice(0, -1).forEach((col, k) => {
+			if (col == p.col) ring(ctx, x, y, 22 + k * 7, 3, dashes);
+			else orbit(ctx, col, x, y, 22 + k * 7, out, p.cap);
+		});
+		
+		const hidden = [i - 1, i + 1].filter(j => u.parts[j]).map(j => {
+			const [ox, oy] = centres[j], theirs = outer(u.parts[j]), d = Math.hypot(ox - x, oy - y);
+			return { to: Math.atan2(oy - y, ox - x), cut: Math.acos((d * d + mine * mine - theirs * theirs) / (2 * d * mine)) };
+		});
+		hidden.forEach((h, k) => {
+			const next = hidden[(k + 1) % hidden.length];
+			arc(ctx, x, y, mine, h.to + h.cut, next.to - next.cut, 3, dashes);
+		});
+	});
+	const last = u.parts.length - 1;
+	[[0, 0], [last, 0], [Math.floor(last / 2), Math.PI]].slice(0, u.parts[0].col - 1)
+		.forEach(([i, turn]) => dot(ctx, ...pt(...centres[i], outer(u.parts[i]), out + turn), 5.5));
+}
+
+// one glyph at angle a of the word ring (cx, cy, r)
+function drawUnit(ctx, u, cx, cy, r, a, dir, opt) {
+	const [x, y] = pt(cx, cy, r, a);
+	if (opt.as_labels) {
+		const off = r + Math.max(30, reach(u) + 17) + (u.text.length - 1) * 4 * Math.abs(Math.cos(a));
+		const [tx, ty] = pt(cx, cy, off, a);
+		ctx.drawText((u.open ? "(" : "") + u.text + (u.close ? ")" : ""), { x: tx, y: ty + 5 });
+	}
+	if (u.open) bracket(ctx, u, cx, cy, r, a, dir, -1);
+	if (u.close) bracket(ctx, u, cx, cy, r, a, dir, 1);
+	if (u.type == "v") vowel(ctx, u.v, cx, cy, r, a, u.cap);
+	else if (u.type == "n") number(ctx, u.n, x, y);
+	else if (isBracket(u)) halfCircle(ctx, x, y, 12, a + (u.m == "(" ? -1 : 1) * dir * Math.PI / 2);
+	else if (u.type == "m") {
+		mark(ctx, u, cx, cy, r, a, dir);
+		arc(ctx, cx, cy, r, a - 19 / r, a + 19 / r);
+	} else if (u.parts.length > 1) reverseStack(ctx, u, d => pt(cx, cy, r, a + dir * d / r), a);
+	else drawConsonant(ctx, u.parts[0], x, y, a);
+}
+
+function drawConsonant(ctx, p, x, y, out) {
+	const size = p.big ? (p.row == 1 ? 8 : 10) : 11;
+	const nudge = p.big && p.row == 1 ? 4 : 0;
+	stem(ctx, p.row, x - nudge, y + nudge, size, p.cap);
+	if (p.big && p.row == 3) casing(ctx, x, y, 24, p.cap);
+	else if (p.big) stem(ctx, p.row, x, y, 24, p.cap);
+	p.cols.forEach((col, k) => orbit(ctx, col, x, y, 22 + k * 7, out, p.cap));
+	if (p.col == 5) line(ctx, pt(x, y, size + 8, out + .8), pt(x, y, size + 8, out + .8 + Math.PI));
+}
+
+function drawSentence(ctx, rings, cx, cy, opt) {
+	dot(ctx, cx, cy, 12); // core
+	rings.forEach(word => {
+		const { r, units } = word;
+		units.forEach((u, i) => {
+			const next = units[(i + 1) % units.length];
+			const from = next.a + clearance(next, -1) / r, to = u.a - clearance(u, 1) / r;
+			const closing = i == units.length - 1;
+			if (units.length == 1 || (u.a - next.a + TAU * 2) % TAU > (clearance(u, 1) + clearance(next, -1)) / r)
+				arc(ctx, cx, cy, r, from, to, word.breaks.includes(i + 1) ? 1 : 3,
+					closing && word.unfinished ? { "stroke-dasharray": "2 7" } : {});
+			drawUnit(ctx, u, cx, cy, r, u.a, -1, opt);
+		});
+	});
+}
+
+// linear
+function renderLinear(words, opt, SVGRenderingContext) {
+	const FLAT = 20000, ROW = 130, WIDTH = 900, rows = [[]];
+	let x = 20, width = 200;
+	words.forEach(units => {
+		let end = 0;
+		const places = units.map((u, i) => {
+			end += i ? halfWidth(units[i - 1]) + halfWidth(u) + 18 : halfWidth(u);
+			return end;
+		});
+		const length = end + halfWidth(units[units.length - 1]);
+		if (x > 20 && x + length > WIDTH) { rows.push([]); x = 20; }
+		rows[rows.length - 1].push({ units, places: places.map(p => p + x), from: x, to: x + length });
+		x += length + 45;
+		width = Math.max(width, x - 25);
+	});
+	const height = rows.length * ROW, scale = Math.min(1, opt.maxWidth / width);
+	const ctx = new SVGRenderingContext(width * scale, height * scale);
+	ctx.scale(scale, scale);
+	rows.forEach((row, n) => row.forEach(({ units, places, from, to }) => {
+		const y = n * ROW + 75;
+		let start = from - 8;
+		units.forEach((u, i) => {
+			const stop = places[i] - clearance(u, -1);
+			if (stop > start) line(ctx, [start, y], [stop, y]);
+			start = places[i] + clearance(u, 1);
+			drawUnit(ctx, u, places[i], y + FLAT, FLAT, -BOTTOM, 1, opt);
+		});
+		line(ctx, [start, y], [Math.max(start, to + 8), y]);
+	}));
 	return ctx;
 }
 
-//script specific replacements
-function replacements(word) {
-	let cword = "";
-	for (let i = 0; i < word.length; i++) { // iterate through word
-		if (word[i] == "q") {
-			cword += "k"; // qu to kw
-		} else if (word[i] == "u" && word[i - 1] == "q") {
-			cword += "w";
-		} else cword += word[i];
-	}
-	return cword;
-}
-
-// set rules for grouping
-let grouped = {
-	groups: function (input) {
-		// creates a multidimensional array for
-		// sentence -> words -> groups -> single letters
-		let sentence = [];
-		let splitinput = input.trim().replace(/\s+/g, " ").split(" "); // trim and strip multiple whitespaces, split input to single words and iterate through these
-		splitinput.forEach(sword => {
-			sentence.push([]); // init new word
-			let group = [];
-			sword = replacements(sword)
-			for (let i = 0; i < sword.length; i++) { // iterate through word
-				let current = sword[i],
-					currenttwo = sword[i] + sword[i + 1];
-				// add double latin characters to group
-				if (includes(["th", "ng", "sh", "ch"], currenttwo)) {
-					current = currenttwo;
-					i++;
-				}
-				option.stacking = false
-				if (option.stacking && group.length > 0) {
-					// add vowels if none or the same, consonants of same base, numbers to former group if selected
-					let former = group[group.length - 1][group[group.length - 1].length - 1];
-					if (
-						( /*vowels */ includes(["ve", "va", "vo"], base.getBase(current)) && (!includes(["ve", "va", "vo", "number"], base.getBase(former)) || base.getBase(current) == base.getBase(former))) ||
-						( /*same base consonant*/ !includes([false, "punctuation", "ve", "va", "vo", "number"], base.getBase(current)) && group[group.length - 1].length > 0 && base.getBase(current) == base.getBase(former)) ||
-						( /*numbers, data is of string type here*/ includes("-1234567890,.", current) && group[group.length - 1].length > 0 && includes("-1234567890,.", former) && !(includes("-.,", current) && includes("-.,", former)))
-					){
-						if(base.getBase(former))
-							group[group.length - 1].push(current)
-						else // create/add to current group
-							group.push([current]);
-					}	
-					else // create/add to current group
-						group.push([current]);
-				} else // create/add to current group
-					group.push([current]);
-			}
-			// add control characters to the number group(s)
-			for (let i = 0; i < group.length; i++) {
-				if (includes("1234567890", group[i][0])) group[i].push("/");
-				if (group[i][0] === "-" && includes("1234567890", group[i][1])) {
-					group[i].shift();
-					group[i][group[i].length] = ("\\");
-				}
-			}
-			sentence[sentence.length - 1].push(group); // append group to last word
-		});
-		return sentence;
-	},
-	resetOffset: function (lastStackedConsonantIndex = 0, currentbase = false, numberOfGroups = 0, currentGroup = 0, currentGroupText = '', glyph) {
-		this.carriagereturn = false; // true overrides setting the pointer-position to the next character
-		this.vresize = 1; // vowel-size-factor
-		this.cresize = (1 / .8) ** lastStackedConsonantIndex; // consonant-resize-factor, something the power of null is one
-		this.lastStackedConsonantIndex = lastStackedConsonantIndex; // important for properly aligning stacked b and t
-		this.offset = 0; // counter of stacked objects, used for positioning the translated letters on top of the drawings
-		this.linewidth = 1; // initial line width
-		this.numberOfGroups = numberOfGroups; // number of groups in current word
-		this.currentGroupText = currentGroupText;
-		this.currentGroup = currentGroup; // position of current group
-		this.groupBase = currentbase; // base of group
-		this.glyph = glyph; //glyph dimensions or word circle radius
-		this.clip = false;
-	},
-	setOffset: function (former, actual) {
-		this.offset++;
-		this.carriagereturn = true;
-		let actualbase = base.getBase(actual)
-		let formerbase = base.getBase(former)
-		if (includes(["b", "j", "t", "th"], formerbase)) {
-			if (actualbase === formerbase) {
-				this.cresize *= .8;
-				if (former != actual) this.linewidth += 1;
-			}
-		} else if (includes(["number"], formerbase)) {
-			this.cresize *= .8;
-		} else {
-			/*vovel*/
-			this.vresize *= .8;
-			if (former != actual) this.linewidth += 1;
-		}
-	}
-}
-
-// draw instructions for base + decoration
-function astraDraw(ctx, letter, isNumber) {
-	if ((!option.circular || letter == " ") &&
-		!grouped.carriagereturn) { // if not grouped set pointer to next letter position or initiate next line if canvas boundary is reached
-		// position pointer
-		canvas = dimension.carriageReturn(canvas, glyphs, (option.circular ? .5 : 1));
-	}
-	let currentbase = base.getBase(letter);
-	// rotation of charactergroups in regards of circular display
-	let rad = 0,
-		wordCircleRadius = glyphs.height;
-	if (option.circular) {
-		rad = -(2 / grouped.numberOfGroups) * (grouped.currentGroup - 1);
-		wordCircleRadius = dimension.wordcircleRadius(grouped.numberOfGroups, consonant) * 1.5;
-	}
-
-	if (currentbase) { // works only for defined characters
-		qLetter = letter == "q";
-
-		// define basic positional arguments
-		let voweloffset;
-		if (includes(["ve", "va", "vo"], currentbase) && !includes(["ve", "va", "vo"], grouped.groupBase))
-			voweloffset = base.scgtable[grouped.groupBase].radialPlacement(.25 + rad, currentbase);
-		else voweloffset = {
-			x: 0,
-			y: 0
-		};
-		let center = { // relative center of base plus relative position of grouped vowels
-			x: -1 * (wordCircleRadius * Math.sin(Math.PI * rad) + base.scgtable[grouped.groupBase].centerYoffset * Math.sin(Math.PI * rad) + voweloffset.x),
-			y: wordCircleRadius * Math.cos(Math.PI * rad) + base.scgtable[grouped.groupBase].centerYoffset * Math.cos(Math.PI * rad) + voweloffset.y
-		};
-
-		// draw base and sentence line if applicable
-		let angle = .11,
-			baseR = consonant * grouped.cresize,
-			mask = false;
-		if (option.circular) {
-			angle = 1 / grouped.numberOfGroups;
-		}
-		if (!grouped.carriagereturn || includes(["t", "planet", "moon", "star", "eclipse", "a", "e", "i", "o", "u"], currentbase)) {
-			if (includes(["t", "planet", "moon", "star", "eclipse", "vwa", "vwe", "vwi", "vwo", "vwu"], currentbase)) {
-				mask = ctx.maskInit();
-				ctx.maskPath(mask.id, 'circle', {
-					cx: canvas.currentX + center.x,
-					cy: canvas.currentY + center.y,
-					r: baseR + 0.5
+// Math galore for sentence placements
+function orbits(systems) {
+	const radii = [], placed = [];
+	let edge = 0;
+	for (let i = 0; i < systems.length;) {
+		const rest = systems.slice(i);
+		let R = radii.length ? radii[radii.length - 1] + Math.min(...rest.map(s => s.size)) : 60 + rest[0].size;
+		for (let done = false; !done; R += 10) {
+			let used = 0, count = 0;
+			while (count < rest.length && rest[count].size < R && used + 2 * Math.asin(rest[count].size / R) <= TAU)
+				used += 2 * Math.asin(rest[count++].size / R);
+			if (count < Math.min(radii.length ? 1 : 3, rest.length)) continue;
+			const items = rest.slice(0, count);
+			const halves = items.map(s => Math.asin(s.size / R)), spare = (TAU - used) / count;
+			done = [0, .25, -.25, .5].some(turn => {
+				let a = BOTTOM - turn * TAU / count;
+				const spots = items.map((s, k) => {
+					if (k) a -= halves[k - 1] + halves[k] + spare;
+					const [x, y] = pt(0, 0, R, a);
+					return { x, y, size: s.size, a };
 				});
-			}
-			if (grouped.numberOfGroups == 1 && option.circular) ctx.drawShape('circle', 1, {
-				cx: canvas.currentX,
-				cy: canvas.currentY,
-				r: wordCircleRadius,
-				mask: mask.url
-			});
-			else ctx.drawShape('path', 1, {
-				d: ctx.circularArc(canvas.currentX, canvas.currentY, wordCircleRadius, Math.PI * (2.5 + rad - angle), Math.PI * (.5 + rad + angle)),
-				fill: 'transparent',
-				mask: mask.url
-			});
-			// if (includes(["b","t"], currentbase) && !grouped.clip) grouped.clip = ctx.clipPath('circle', {
-			// 	cx: canvas.currentX,
-			// 	cy: canvas.currentY,
-			// 	r: wordCircleRadius
-			// });
-		}
-		if (includes(["punctuation"], currentbase) && !isNumber) {
-			ctx.drawShape('path', 1, {
-				d: ctx.circularArc(canvas.currentX, canvas.currentY, wordCircleRadius + 2 * consonant, Math.PI * (2.5 + rad - angle), Math.PI * (.5 + rad + angle)),
-				fill: 'transparent'
-			});
-		}
-
-		// draw base
-		if (isNumber || includes("/|\\", letter)) grouped.linewidth = 2;
-
-		const hasPunc = includes(["punctuation"], currentbase);
-		if (!hasPunc || (hasPunc && !isNumber)) {
-			if (includes(["ve", "va", "vo"], currentbase)) baseR = vowel * grouped.vresize;
-			base.scgtable[currentbase].draw(ctx, canvas.currentX + center.x, canvas.currentY + center.y, baseR, rad, grouped);
-		}
-
-		// draw decorators
-		let decorators = deco.getDeco(letter);
-		if (decorators && (grouped.currentGroupText[grouped.offset-1] != letter || includes("1234567890", letter))) {
-			decorators.forEach(decorator => {
-				if (decorators && !isNumber)
-					deco.draw(ctx, decorator, canvas.currentX + center.x, canvas.currentY + center.y, currentbase, rad, grouped, letter);
+				if (spots.some(p => placed.some(o => Math.hypot(p.x - o.x, p.y - o.y) < p.size + o.size - 6))) return false;
+				items.forEach((s, k) => s.at = [R, spots[k].a]);
+				placed.push(...spots);
+				radii.push(R);
+				edge = Math.max(edge, R + Math.max(...items.map(s => s.size)));
+				i += count;
+				return true;
 			});
 		}
 	}
-	// text output for undefined characters as well for informational purpose
-	// print character translation above the drawings unless it's a (numeral) control character
-	let text = grouped.currentGroupText;
-	// handle numerical control characters
-	text = text.replace(/\//g, '');
-	if (includes(text, "\\")) text = "-" + grouped.currentGroupText.replace(/\\/g, '');
-
-	if (grouped.offset == 0 && text.length) ctx.drawText(text, {
-		x: canvas.currentX - (wordCircleRadius + consonant * 2) * Math.sin(Math.PI * rad),
-		y: canvas.currentY + (wordCircleRadius + consonant * 2) * Math.cos(Math.PI * rad) + option.fontsize * .25
-	});
+	return { radii, edge };
 }
 
-/**Copyright 2020-2025 Mightyfrong, erroronline1, ModisR
- *
- * This file is part of the Gallifreyan Translation Helper,
- * henceforth referred to as "the GTH".
- *
- * The GTH is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * The GTH is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with the GTH.  If not, see <https://www.gnu.org/licenses/>.
- */
+function layout(systems, grid) {
+	const n = systems.length, big = Math.max(60, ...systems.map(s => s.size));
+	if (grid) {
+		const columns = Math.ceil(Math.sqrt(n)) || 1;
+		const places = systems.map((s, i) => [big * (2 * (i % columns) + 1), big * (2 * Math.floor(i / columns) + 1)]);
+		return { places, radii: [], width: 2 * big * columns, height: 2 * big * (Math.ceil(n / columns) || 1) };
+	}
+	
+	const nested = n > MAX_FLAT ? orbits(systems) : null;
+	const orbitR = !nested && n > 1 ? Math.max(big * 1.1, big / Math.sin(Math.PI / n)) : 0;
+	const width = 2 * (nested ? nested.edge : orbitR + big), c = width / 2;
+	const places = systems.map((s, i) => nested ? pt(c, c, ...s.at) : n > 1 ? pt(c, c, orbitR, BOTTOM - i * TAU / n) : [c, c]);
+	return { places, radii: nested ? nested.radii : orbitR ? [orbitR] : [], width, height: width };
+}
+
+export function render(input, renderOptions, unsupportedCharacters, SVGRenderingContext) {
+	const opt = renderOptions.get();
+	let sentences = parse(input, opt, unsupportedCharacters);
+	if (opt.as_grid && !opt.as_gridsent) sentences = sentences.flat().map(word => [word]);
+	if (!opt.circular && sentences.length) {
+		unsupportedCharacters.get();
+		return renderLinear(sentences.flat(), opt, SVGRenderingContext);
+	}
+	const systems = sentences.map(words => {
+		const rings = toRings(words, opt);
+		return { rings, size: last(rings).r + 55 };
+	});
+	const { places, radii, width, height } = layout(systems, opt.as_grid);
+	const scale = Math.min(1, opt.maxWidth / width);
+	const ctx = new SVGRenderingContext(width * scale, height * scale);
+	ctx.scale(scale, scale);
+	radii.forEach(r => ring(ctx, width / 2, width / 2, r, 1));
+	if (radii.length) dot(ctx, width / 2, width / 2, 17);
+	systems.forEach((s, i) => drawSentence(ctx, s.rings, ...places[i], opt));
+	unsupportedCharacters.get();
+	return ctx;
+}
