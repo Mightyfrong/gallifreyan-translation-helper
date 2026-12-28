@@ -1,7 +1,8 @@
 import http.server
 import socketserver
+import random
 
-PORT = 8080
+PORT = random.randint(49152, 65535)
 
 class HttpRequestHandler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {
