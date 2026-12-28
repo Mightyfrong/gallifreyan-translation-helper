@@ -400,7 +400,7 @@ source: [Old High Gallifreyan by ODDISM][ODD]
 [^ back to top](#Supported-Scribes)
 
 # Astra
-source: [An Unprofessional Guide to Astra by u/Bush_king](https://docs.google.com/document/d/17-bFc3pW0SHWZjByol3P8eMm85HDoArATXXEjNGHmhw/edit?usp=sharing) ([Print Ver](https://docs.google.com/document/d/1zqtjGxZ6HbVWQDsI_BAdshcsaSja1Xuw7hEVvJAa_Ng/edit?tab=t.0#heading=h.k0y0j5vh1f76))
+source: [An Unprofessional Guide to Astra by Bush_king](https://docs.google.com/document/d/17-bFc3pW0SHWZjByol3P8eMm85HDoArATXXEjNGHmhw/edit?usp=sharing) ([Print Ver by Stateus](https://docs.google.com/document/d/1zqtjGxZ6HbVWQDsI_BAdshcsaSja1Xuw7hEVvJAa_Ng/edit?tab=t.0#heading=h.k0y0j5vh1f76))
 
 ![creator approved](https://img.shields.io/badge/creator-approved-brightgreen)
 
