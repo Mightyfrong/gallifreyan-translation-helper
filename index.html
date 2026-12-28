@@ -82,19 +82,19 @@
 						class="checkmark"></span></label>
 				<label class="custominput" for="convertc"><input type="checkbox" id="convertc" checked />convert c <span
 						class="checkmark"></span></label>
-				<label class="custominput" for="stacking"><input type="checkbox" id="stacking" checked />stacking <span
+				<label class="custominput" for="stacking"><input type="checkbox" id="stacking" onchange="this.form.requestSubmit()" />stacking <span
 						class="checkmark"></span></label>
-				<label class="custominput" for="as_double"><input type="checkbox" id="as_double" checked />double stacking <span
+				<label class="custominput" for="as_double"><input type="checkbox" id="as_double" onchange="this.form.requestSubmit()" />double stacking <span
 						class="checkmark"></span></label>
-				<label class="custominput" for="as_reverse"><input type="checkbox" id="as_reverse" checked />reverse stacking <span
+				<label class="custominput" for="as_reverse"><input type="checkbox" id="as_reverse" onchange="this.form.requestSubmit()" />reverse stacking <span
 						class="checkmark"></span></label>
 				<label class="custominput" for="as_multiword"><input type="checkbox" id="as_multiword" onchange="this.form.requestSubmit()" />pack words into rings <span
 						class="checkmark"></span></label>
 				<label for="as_max">max letters per ring: <output id="as_max_out">8</output> <input type="range" id="as_max" min="3" max="20" value="8" oninput="as_max_out.value = value; this.form.requestSubmit()" /></label>
 				<style>label:has(> #as_multiword:not(:checked)) + label[for="as_max"] { display: none !important; }</style>
-				<label class="custominput" for="as_cont"><input type="checkbox" id="as_cont" checked />continuous words <span
+				<label class="custominput" for="as_cont"><input type="checkbox" id="as_cont" onchange="this.form.requestSubmit()" />continuous words <span
 						class="checkmark"></span></label>
-				<label class="custominput" for="as_grid"><input type="checkbox" id="as_grid" onchange="this.form.requestSubmit()" />word grid <span
+				<label class="custominput" for="as_grid"><input type="checkbox" id="as_grid" checked />word grid <span
 						class="checkmark"></span></label>
 				<label class="custominput" for="as_gridsent"><input type="checkbox" id="as_gridsent" onchange="this.form.requestSubmit()" />stack words by sentence <span
 						class="checkmark"></span></label>
@@ -222,7 +222,7 @@
 
 </html>
 <!--
-Copyright 2020-2025 Mightyfrong, erroronline1, ModisR
+Copyright 2020-2027 Mightyfrong, erroronline1, ModisR
 
 This file is part of the Gallifreyan Translation Helper,
 henceforth referred to as "the GTH".
