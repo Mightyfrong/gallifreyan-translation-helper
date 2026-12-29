@@ -67,34 +67,68 @@ function toRings(words, opt) {
 	const rings = [];
 	const max = letterLimit(opt, 7); // letters per ring
 	const count = units => sum(units.map(u => u.type == "m" ? 0 : u.text.length));
+	// gap to the next ring and width of one letter slot, for a ring holding these units
+	let radius = 28, before = 0;
+	const room = (units, k) => {
+		const big = Math.max(...units.map(reach));
+		return {
+			gap: k ? Math.max(GAP, before + big + 14) : Math.max(GAP, big + 36), // room for big stacks and their letters
+			after: opt.as_labels && big > 22 ? big + 26 : big + 6,
+			slot: Math.max(SLOT, ...units.map(u => 2 * halfWidth(u) + 16))
+		};
+	};
+	const place = (r, k) => {
+		const { gap, after, slot } = room(r.units, k);
+		before = after;
+		radius = Math.max(radius + gap, r.units.length * slot / TAU);
+		r.r = radius;
+		r.units.forEach((u, i) => u.a = BOTTOM - i * TAU / r.units.length); // counter-clockwise from the bottom
+	};
+	// without packing, ring is final once added, so the next one knows how much space it has
+	const growing = opt.as_cont && !opt.as_multiword;
+	const add = ring => {
+		rings.push(ring);
+		if (growing) place(ring, rings.length - 1);
+	};
+	// split a long word so each ring holds letters in proportion to its circumference (this took forever :<)
+	const spread = units => {
+		const { gap, after, slot } = room(units, rings.length);
+		const sizes = [];
+		for (let r = radius + gap; sum(sizes) < units.length; r += Math.max(GAP, after + after + 8))
+			sizes.push(Math.max(1, Math.floor(TAU * r / slot)));
+		let filled = 0, start = 0;
+		return sizes.map(size => {
+			filled += size;
+			const end = Math.round(units.length * filled / sum(sizes));
+			const chunk = units.slice(start, end);
+			start = end;
+			return chunk;
+		});
+	};
+	const split = units => {
+		const chunks = [[]];
+		units.forEach(u => {
+			const chunk = last(chunks);
+			if (chunk.length && u.type != "m" && count(chunk) + u.text.length > max) chunks.push([u]);
+			else chunk.push(u);
+		});
+		return chunks;
+	};
 	words.forEach(units => {
 		if (opt.as_cont && count(units) > max) { // continuous word
-			const chunks = [[]];
-			units.forEach(u => {
-				const chunk = last(chunks);
-				if (chunk.length && u.type != "m" && count(chunk) + u.text.length > max) chunks.push([u]);
-				else chunk.push(u);
-			});
-			chunks.forEach((c, i) => rings.push({ units: c, breaks: [], unfinished: i < chunks.length - 1, split: i < chunks.length - 1 }));
+			const chunks = growing ? spread(units) : split(units);
+			chunks.forEach((c, i) => add({ units: c, breaks: [], unfinished: i < chunks.length - 1, split: i < chunks.length - 1 }));
 			return;
 		}
 		const prev = last(rings);
 		if (opt.as_multiword && prev && !prev.split && count(prev.units) + count(units) <= max) { // multi-word
 			prev.breaks.push(prev.units.length);
 			prev.units = prev.units.concat(units);
-		} else rings.push({ units: units.slice(), breaks: [] });
+		} else add({ units: units.slice(), breaks: [] });
 	});
 	// space also at end
 	rings.forEach(r => { if (r.breaks.length) r.breaks.push(r.units.length); });
-	let radius = 28, before = 0;
-	rings.forEach((r, k) => {
-		const big = Math.max(...r.units.map(reach));
-		const gap = k ? Math.max(GAP, before + big + 14) : Math.max(GAP, big + 36); // room for big stacks and their letters
-		before = opt.as_labels && big > 22 ? big + 26 : big + 6;
-		radius = Math.max(radius + gap, r.units.length * Math.max(SLOT, ...r.units.map(u => 2 * halfWidth(u) + 16)) / TAU);
-		r.r = radius;
-		r.units.forEach((u, i) => u.a = BOTTOM - i * TAU / r.units.length); // counter-clockwise from the bottom
-	});
+	if (!growing) rings.forEach(place);
 	return rings;
 }
 
