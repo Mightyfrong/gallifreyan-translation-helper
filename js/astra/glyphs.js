@@ -98,3 +98,22 @@ export function mark(ctx, { m, opening }, cx, cy, r, a, dir) {
 		[-1, 1].forEach(s => line(ctx, pt(x, y, 5, facing + s * Math.PI / 2), pt(x, y, 11, facing + s * Math.PI / 2)));
 	}
 }
+
+/**Copyright 2020-2027 Mightyfrong, erroronline1, ModisR
+ *
+ * This file is part of the Gallifreyan Translation Helper,
+ * henceforth referred to as "the GTH".
+ *
+ * The GTH is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * The GTH is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with the GTH.  If not, see <https://www.gnu.org/licenses/>.
+ */
