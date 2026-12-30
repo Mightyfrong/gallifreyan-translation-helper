@@ -69,10 +69,10 @@ function toRings(words, opt) {
 	const count = units => sum(units.map(u => u.type == "m" ? 0 : u.text.length));
 	// gap to the next ring and width of one letter slot, for a ring holding these units
 	let radius = 28, before = 0;
-	const room = (units, k) => {
+	const room = (units, k, prior = before) => {
 		const big = Math.max(...units.map(reach));
 		return {
-			gap: k ? Math.max(GAP, before + big + 14) : Math.max(GAP, big + 36), // room for big stacks and their letters
+			gap: k ? Math.max(GAP, prior + big + 14) : Math.max(GAP, big + 36), // room for big stacks and their letters
 			after: opt.as_labels && big > 22 ? big + 26 : big + 6,
 			slot: Math.max(SLOT, ...units.map(u => 2 * halfWidth(u) + 16))
 		};
@@ -84,26 +84,43 @@ function toRings(words, opt) {
 		r.r = radius;
 		r.units.forEach((u, i) => u.a = BOTTOM - i * TAU / r.units.length); // counter-clockwise from the bottom
 	};
-	// without packing, ring is final once added, so the next one knows how much space it has
+	// without packing, a ring is final once added, so the next one knows how much space it has
 	const growing = opt.as_cont && !opt.as_multiword;
 	const add = ring => {
 		rings.push(ring);
 		if (growing) place(ring, rings.length - 1);
 	};
-	// split a long word so each ring holds letters in proportion to its circumference (this took forever :<)
+	// split a long word so each ring holds letters in proportion to its circumference
+	// split a long word so every ring is equally full and none has to be pushed outwards
 	const spread = units => {
-		const { gap, after, slot } = room(units, rings.length);
-		const sizes = [];
-		for (let r = radius + gap; sum(sizes) < units.length; r += Math.max(GAP, after + after + 8))
-			sizes.push(Math.max(1, Math.floor(TAU * r / slot)));
-		let filled = 0, start = 0;
-		return sizes.map(size => {
-			filled += size;
-			const end = Math.round(units.length * filled / sum(sizes));
-			const chunk = units.slice(start, end);
-			start = end;
-			return chunk;
-		});
+		// lay the word out with each ring filled to at most `fill` of its real circumference
+		const attempt = fill => {
+			const chunks = [];
+			let r = radius, prior = before;
+			for (let i = 0; i < units.length;) {
+				const k = rings.length + chunks.length;
+				let take = 1;
+				while (i + take < units.length) {
+					const { gap, slot } = room(units.slice(i, i + take + 1), k, prior);
+					if ((take + 1) * slot > fill * TAU * (r + gap)) break;
+					take++;
+				}
+				const chunk = units.slice(i, i += take);
+				const { gap, after, slot } = room(chunk, k, prior);
+				r = Math.max(r + gap, take * slot / TAU);
+				prior = after;
+				chunks.push(chunk);
+			}
+			return chunks;
+		};
+		// fewest rings possible, then the emptiest fill that still needs no more than that
+		const fewest = attempt(1).length;
+		let low = 0, high = 1;
+		for (let step = 0; step < 12; step++) {
+			const mid = (low + high) / 2;
+			if (attempt(mid).length > fewest) low = mid; else high = mid;
+		}
+		return attempt(high);
 	};
 	const split = units => {
 		const chunks = [[]];
