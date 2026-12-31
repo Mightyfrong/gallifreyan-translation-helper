@@ -417,7 +417,7 @@ source: [An Unprofessional Guide to Astra by Bush_king](https://docs.google.com/
 - stacking
 - double stacking
 - reverse stacking
-- pack words into rings, with a maximum of 3 to 20 letters per ring
+- pack words into rings, with a maximum of 3 to 24 letters per ring
 - continuous words (splits words longer than 7 letters, or longer than the ring maximum when packing)
 - word grid
 - stack words by sentence (with word grid)
