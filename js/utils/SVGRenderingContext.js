@@ -37,8 +37,8 @@ export class SVGRenderingContext {
 
 	// Public Methods
 	/** Drawing */
-	drawShape(tagName, strokeWidth, attributes) {
-		const shape = new SVGShape(tagName, attributes, strokeWidth);
+	drawShape(tagName, strokeWidth, attributes, strokePattern = "solid") {
+		const shape = new SVGShape(tagName, attributes, strokeWidth, strokePattern);
 		this.currentGroup.add(shape);
 	}
 	clearShape(tagName, attributes) {
@@ -215,10 +215,11 @@ class SVGGroup {
 }
 
 class SVGShape {
-	constructor(tagName, attributes, strokeWidth = null) {
+	constructor(tagName, attributes, strokeWidth = null, strokePattern) {
 		this.tagName = tagName;
 		this.attributes = attributes;
 		this.strokeWidth = strokeWidth; // null for clipPaths and maskPaths
+		this.strokePattern = strokePattern;
 	}
 
 	/** `prop` should be one of two things:
@@ -238,6 +239,10 @@ class SVGShape {
 					this.strokeWidth > 0 ? 'stroke' : 'fill',
 					this.strokeWidth < 0 ? prop.bgCol : prop.fgCol
 				);
+			if (this.strokePattern == "dashed") {
+				shape.setAttribute("stroke-dasharray", "5 7")
+				shape.setAttribute("stroke-dashoffset", "2")
+			}
 		}
 		return shape;
 	}
@@ -266,7 +271,7 @@ class SVGText {
 	}
 }
 
-/**Copyright 2020-2025 Mightyfrong, erroronline1, ModisR
+/**Copyright 2020-2027 Mightyfrong, erroronline1, ModisR
  *
  * This file is part of the Gallifreyan Translation Helper,
  * henceforth referred to as "the GTH".

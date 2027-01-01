@@ -27,6 +27,38 @@ export let UILanguage = {
 			de: "gruppiert",
 			lt: "sugrupuoti"
 		},
+		as_double: {
+			en: "double stacking",
+			de: "doppelt gruppiert"
+		},
+		as_reverse: {
+			en: "reverse stacking",
+			de: "umgekehrt gruppiert"
+		},
+		as_multiword: {
+			en: "pack words into rings",
+			de: "Wörter in Ringe packen"
+		},
+		as_cont: {
+			en: "continuous words",
+			de: "fortlaufende Wörter"
+		},
+		as_grid: {
+			en: "word grid",
+			de: "Wortraster"
+		},
+		as_gridsent: {
+			en: "stack words by sentence",
+			de: "Wörter nach Sätzen stapeln"
+		},
+		as_labels: {
+			en: "show Latin letters",
+			de: "lateinische Buchstaben zeigen"
+		},
+		as_max: {
+			en: "max letters per ring:",
+			de: "max. Buchstaben pro Ring:"
+		},
 		stack: {
 			en: "Maximum stacked",
 			de: "Maximal gruppiert",
@@ -102,7 +134,7 @@ export let UILanguage = {
 	},
 	init: function () {
 		//overwrite initial rendered text putputs
-		let dest = ["circular", "convertc", "stacking", "stack"]; //, "ipakeys", "enkeys"]; // keyboard setting can not be translated because this modifies the object that is not longer observed as changing event
+		let dest = ["circular", "convertc", "stacking", "stack", "as_double", "as_reverse", "as_multiword", "as_cont", "as_grid", "as_gridsent", "as_labels"]; //, "ipakeys", "enkeys"]; // keyboard setting can not be translated because this modifies the object that is not longer observed as changing event
 		dest.forEach(id => {
 			document.getElementById(id).parentElement.innerHTML =
 				document.getElementById(id).parentElement.innerHTML.replaceAll(/([\w ]+?)</g, ($1, $2) => {
@@ -111,6 +143,8 @@ export let UILanguage = {
 		}, {
 			write: this.write
 		});
+		// slider label also hab its value and input, so only its text is replaced (hopefully)
+		document.getElementById("as_max_text").textContent = this.write('as_max');
 		document.getElementById("cbhint").innerHTML = this.write('cbhint');
 		document.getElementById("cwhint").innerHTML = this.write('punctuationhint');
 		document.getElementById("gchint").innerHTML = this.write('punctuationhint');
@@ -134,7 +168,7 @@ export let UILanguage = {
 	}
 };
 
-/**Copyright 2020-2025 Mightyfrong, erroronline1, ModisR
+/**Copyright 2020-2027 Mightyfrong, erroronline1, ModisR
  *
  * This file is part of the Gallifreyan Translation Helper,
  * henceforth referred to as "the GTH".

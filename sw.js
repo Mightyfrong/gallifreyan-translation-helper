@@ -1,4 +1,4 @@
-const cacheName = "20260917_1200"; // Change value to force update
+const cacheName = "20270101_1700"; // Change value to force update
 
 const trinities = [ // have a glyphs-, setup- and render.js-file
 	"bpjmarriott",

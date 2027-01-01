@@ -69,6 +69,7 @@
 					<label>Eva's</label>
 					<label>bpjmarriot's</label>
 					<label>ODDISM's</label>
+					<label>Astra</label>
 					</select>
 			</div>
 			<fieldset id="lang-controls">
@@ -82,12 +83,29 @@
 						class="checkmark"></span></label>
 				<label class="custominput" for="convertc"><input type="checkbox" id="convertc" checked />convert c <span
 						class="checkmark"></span></label>
-				<label class="custominput" for="stacking"><input type="checkbox" id="stacking" checked />stacking <span
+				<label class="custominput" for="stacking"><input type="checkbox" id="stacking" onchange="this.form.requestSubmit()" />stacking <span
+						class="checkmark"></span></label>
+				<label class="custominput" for="as_double"><input type="checkbox" id="as_double" onchange="this.form.requestSubmit()" />double stacking <span
+						class="checkmark"></span></label>
+				<label class="custominput" for="as_reverse"><input type="checkbox" id="as_reverse" onchange="this.form.requestSubmit()" />reverse stacking <span
+						class="checkmark"></span></label>
+				<label class="custominput" for="as_multiword"><input type="checkbox" id="as_multiword" onchange="this.form.requestSubmit()" />pack words into rings <span
+						class="checkmark"></span></label>
+				<label for="as_max"><span id="as_max_text">max letters per ring:</span> <output id="as_max_out">8</output> <input type="range" id="as_max" min="3" max="24" value="8" oninput="as_max_out.value = value; this.form.requestSubmit()" /></label>
+				<style>label:has(> #as_multiword:not(:checked)) + label[for="as_max"] { display: none !important; }</style>
+				<label class="custominput" for="as_cont"><input type="checkbox" id="as_cont" onchange="this.form.requestSubmit()" />continuous words <span
+						class="checkmark"></span></label>
+				<label class="custominput" for="as_grid"><input type="checkbox" id="as_grid" checked />word grid <span
+						class="checkmark"></span></label>
+				<label class="custominput" for="as_gridsent"><input type="checkbox" id="as_gridsent" onchange="this.form.requestSubmit()" />stack words by sentence <span
+						class="checkmark"></span></label>
+				<style>label:has(> #as_grid:not(:checked)) + label[for="as_gridsent"] { display: none !important; }</style>
+				<label class="custominput" for="as_labels"><input type="checkbox" id="as_labels" checked />show Latin letters <span
 						class="checkmark"></span></label>
 				<label class="custominput" for="casemark"><input type="checkbox" id="casemark" checked />case marks <span
-					class="checkmark"></span></label>
+						class="checkmark"></span></label>
 				<label class="custominput" for="combine"><input type="checkbox" id="combine" checked />combine same base <span 
-					class="checkmark"></span></label>
+						class="checkmark"></span></label>
 				<label class="custominput" for="stack">Maximum stacked <input type="range" min="1" max="7" step="1" id="stack"
 						onchange="this.nextSibling.innerHTML=this.value" /><span>&nbsp;&nbsp;</span></label>
 
@@ -168,7 +186,7 @@
 	</main>
 
 	<footer>
-		<div>&copy; 2020-2025 Mightyfrong, erroronline1, ModisR</div>
+		<div>&copy; 2020-2027 Mightyfrong, erroronline1, ModisR</div>
 		<div id="UILanguages"></div>
 		<div>
 			<a href="https://github.com/Mightyfrong/gallifreyan-translation-helper" target="_blank">
@@ -207,7 +225,7 @@
 
 </html>
 <!--
-Copyright 2020-2025 Mightyfrong, erroronline1, ModisR
+Copyright 2020-2027 Mightyfrong, erroronline1, ModisR
 
 This file is part of the Gallifreyan Translation Helper,
 henceforth referred to as "the GTH".

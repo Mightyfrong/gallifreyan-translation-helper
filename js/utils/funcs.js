@@ -88,9 +88,9 @@ export class unsupportedChars {
 // handler for rendering options
 export const renderOptions = {
 	permavalue: ["foregroundcolor", "backgroundcolor"],
-	value: ["stack"],
+	value: ["stack", "as_max"],
 	option: [],
-	checked: ["circular", "convertc", "stacking", "casemark", "combine"],
+	checked: ["circular", "convertc", "stacking", "casemark", "combine", "as_double", "as_reverse", "as_multiword", "as_cont", "as_labels", "as_grid", "as_gridsent"],
 	radio: ["dfalphabet"], //radio name not div id
 	display: (selected = []) => {
 		renderOptions.value.forEach(id => {
@@ -159,7 +159,7 @@ export function keyboard(appendTo, writeTo, keys) {
 	});
 }
 
-/**Copyright 2020-2025 Mightyfrong, erroronline1, ModisR
+/**Copyright 2020-2027 Mightyfrong, erroronline1, ModisR
  *
  * This file is part of the Gallifreyan Translation Helper,
  * henceforth referred to as "the GTH".
