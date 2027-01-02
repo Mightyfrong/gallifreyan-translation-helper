@@ -79,7 +79,7 @@
 				Use only if you know what you are doing
 				</div>
 
-				<label class="custominput" for="circular"><input type="checkbox" id="circular" checked />circular <span
+				<label class="custominput" for="circular"><input type="checkbox" id="circular" checked onchange="this.form.requestSubmit()" />circular <span
 						class="checkmark"></span></label>
 				<label class="custominput" for="convertc"><input type="checkbox" id="convertc" checked />convert c <span
 						class="checkmark"></span></label>
@@ -95,12 +95,12 @@
 				<style>label:has(> #as_multiword:not(:checked)) + label[for="as_max"] { display: none !important; }</style>
 				<label class="custominput" for="as_cont"><input type="checkbox" id="as_cont" onchange="this.form.requestSubmit()" />continuous words <span
 						class="checkmark"></span></label>
-				<label class="custominput" for="as_grid"><input type="checkbox" id="as_grid" checked />word grid <span
+				<label class="custominput" for="as_grid"><input type="checkbox" id="as_grid" checked onchange="this.form.requestSubmit()" />word grid <span
 						class="checkmark"></span></label>
 				<label class="custominput" for="as_gridsent"><input type="checkbox" id="as_gridsent" onchange="this.form.requestSubmit()" />stack words by sentence <span
 						class="checkmark"></span></label>
 				<style>label:has(> #as_grid:not(:checked)) + label[for="as_gridsent"] { display: none !important; }</style>
-				<label class="custominput" for="as_labels"><input type="checkbox" id="as_labels" checked />show Latin letters <span
+				<label class="custominput" for="as_labels"><input type="checkbox" id="as_labels" checked onchange="this.form.requestSubmit()" />show Latin letters <span
 						class="checkmark"></span></label>
 				<label class="custominput" for="casemark"><input type="checkbox" id="casemark" checked />case marks <span
 						class="checkmark"></span></label>
